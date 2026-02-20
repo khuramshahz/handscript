@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handwriting on Paper</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Indie+Flower&family=Shadows+Into+Light&family=Patrick+Hand&family=Kalam:wght@300;400;700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background: #2c2416;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, #3d3020 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, #1e1a10 0%, transparent 50%);
+  font-family: 'Patrick Hand', cursive;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 20px;
+  gap: 24px;
+}
+
+h1 {
+  font-family: 'Kalam', cursive;
+  color: #f0e6c8;
+  font-size: 2.2rem;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.controls {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 860px;
+  backdrop-filter: blur(10px);
+}
+
+.options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 130px;
+}
+
+label {
+  color: #c8b98a;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+select, input[type="color"] {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  color: #f0e6c8;
+  padding: 8px 10px;
+  font-family: 'Patrick Hand', cursive;
+  font-size: 0.92rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+select:hover, select:focus { border-color: rgba(240,210,140,0.5); }
+select option { background: #2c2416; }
+
+input[type="color"] {
+  padding: 4px;
+  height: 38px;
+  width: 56px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #c8a84b;
+  cursor: pointer;
+}
+
+.textarea-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.textarea-label {
+  color: #c8b98a;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 200px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
+  color: #f0e6c8;
+  padding: 16px 20px;
+  font-family: 'Patrick Hand', cursive;
+  font-size: 1.15rem;
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+textarea::placeholder { color: rgba(240,230,200,0.28); }
+textarea:focus {
+  border-color: rgba(200,168,75,0.55);
+  background: rgba(255,255,255,0.09);
+}
+
+.btn {
+  background: linear-gradient(135deg, #c8a84b, #a07830);
+  color: #1a1205;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 26px;
+  font-family: 'Kalam', cursive;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 15px rgba(200,168,75,0.3);
+  white-space: nowrap;
+  align-self: flex-end;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(200,168,75,0.45); }
+.btn:active { transform: translateY(0); }
+
+/* ===== PAGES CONTAINER ===== */
+#pages-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  max-width: 860px;
+}
+
+/* ===== SINGLE PAGE ===== */
+.page {
+  width: 100%;
+  max-width: 794px;
+  aspect-ratio: 794 / 1123;
+  position: relative;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow:
+    0 2px 4px rgba(0,0,0,.2),
+    0 6px 20px rgba(0,0,0,.35),
+    0 16px 50px rgba(0,0,0,.45);
+}
+
+/* paper noise texture */
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* SVG lines layer fills the page absolutely */
+.page-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Text layer */
+.page-text {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+}
+
+/* Each rendered line row */
+.text-line {
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  white-space: pre;
+}
+
+/* hole punches */
+.hole {
+  position: absolute;
+  left: 18px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.15);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.35);
+  z-index: 5;
+}
+
+/* page number */
+.page-num {
+  position: absolute;
+  bottom: 14px;
+  right: 22px;
+  font-family: 'Patrick Hand', cursive;
+  font-size: 0.78rem;
+  color: rgba(100,80,40,0.4);
+  z-index: 6;
+  user-select: none;
+}
+
+/* actions bar */
+.actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 860px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-outline {
+  background: transparent;
+  color: #c8b98a;
+  border: 1px solid rgba(200,185,138,0.35);
+  border-radius: 10px;
+  padding: 9px 20px;
+  font-family: 'Kalam', cursive;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-outline:hover {
+  background: rgba(200,185,138,0.1);
+  border-color: rgba(200,185,138,0.6);
+}
+
+#status {
+  color: #c8b98a;
+  font-size: 0.85rem;
+  margin-right: auto;
+}
+</style>
+</head>
+<body>
+
+<h1>✍️ Handwriting on Paper</h1>
+
+<div class="controls">
+  <div class="control-group" style="flex:3;min-width:200px;">
+    <label>Your Text</label>
+    <textarea id="inputText" placeholder="Type or paste your text here...">The quick brown fox jumps over the lazy dog.
+
+Writing on paper is a timeless art.
+Every letter tells a story of its own.</textarea>
+  </div>
+
+  <div class="control-group">
+    <label>Handwriting Style</label>
+    <select id="fontStyle">
+      <option value="Caveat">Caveat — Casual</option>
+      <option value="Indie Flower">Indie Flower — Bubbly</option>
+      <option value="Shadows Into Light">Shadows Into Light — Airy</option>
+      <option value="Patrick Hand">Patrick Hand — Neat</option>
+      <option value="Kalam">Kalam — Bold</option>
+      <option value="Gochi Hand">Gochi Hand — Quirky</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Paper Type</label>
+    <select id="paperType">
+      <option value="blank">Blank</option>
+      <option value="lined" selected>Wide Lines</option>
+      <option value="narrow">Narrow Lines</option>
+      <option value="grid">Grid</option>
+      <option value="dotted">Dotted</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Paper Color</label>
+    <select id="paperColor">
+      <option value="#faf8f1">Classic White</option>
+      <option value="#fdf6e3" selected>Warm Cream</option>
+      <option value="#f5f0e8">Antique</option>
+      <option value="#e8f4e8">Mint</option>
+      <option value="#e8eef8">Light Blue</option>
+      <option value="#fff0f5">Blush</option>
+      <option value="#1a1a2e">Dark / Night</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Ink Color</label>
+    <input type="color" id="inkColor" value="#1a1a6e">
+  </div>
+
+  <div class="control-group">
+    <label>Font Size — <span id="sizeVal">22</span>px</label>
+    <input type="range" id="fontSize" min="14" max="42" value="22"
+      oninput="document.getElementById('sizeVal').textContent=this.value">
+  </div>
+
+  <button class="btn" onclick="render()">✍️ Write It!</button>
+</div>
+
+<div id="pages-container"></div>
+
+<div class="actions">
+  <span id="status"></span>
+  <button class="btn-outline" onclick="copyText()">📋 Copy Text</button>
+  <button class="btn-outline" onclick="downloadPNG()">🖼️ PNG</button>
+  <button class="btn-outline" onclick="downloadPDF()">📄 PDF</button>
+</div>
+
+<script>
+// ── Layout constants (logical px matching A4 @ 96dpi) ──────────
+const PW = 794, PH = 1123;
+const PT = 60, PB = 54, PR = 60;
+const PL_MARGIN = 90, PL_PLAIN = 60;
+
+function getP() {
+  return {
+    text:      document.getElementById('inputText').value,
+    font:      document.getElementById('fontStyle').value,
+    type:      document.getElementById('paperType').value,
+    color:     document.getElementById('paperColor').value,
+    ink:       document.getElementById('inkColor').value,
+    size:      +document.getElementById('fontSize').value,
+  };
+}
+
+// ── Text wrapping (canvas-based measurement) ───────────────────
+function wrap(text, font, size, maxW) {
+  const mc = Object.assign(document.createElement('canvas'), {}).getContext('2d');
+  mc.font = `${size}px "${font}"`;
+  const lines = [];
+  for (const para of text.split('\n')) {
+    if (!para.trim()) { lines.push(''); continue; }
+    let cur = '';
+    for (const word of para.split(' ')) {
+      const test = cur ? cur + ' ' + word : word;
+      if (mc.measureText(test).width <= maxW) { cur = test; }
+      else {
+        if (cur) lines.push(cur);
+        // break overlong words
+        let rem = word;
+        while (mc.measureText(rem).width > maxW) {
+          let k = rem.length - 1;
+          while (k > 0 && mc.measureText(rem.slice(0, k)).width > maxW) k--;
+          lines.push(rem.slice(0, k)); rem = rem.slice(k);
+        }
+        cur = rem;
+      }
+    }
+    if (cur) lines.push(cur);
+  }
+  return lines;
+}
+
+// ── Main render ────────────────────────────────────────────────
+function render() {
+  const p  = getP();
+  const hasM = p.type === 'lined' || p.type === 'narrow';
+  const pl   = hasM ? PL_MARGIN : PL_PLAIN;
+  const maxW = PW - pl - PR;
+
+  // line spacing (logical px, will scale with CSS aspect-ratio)
+  const spacing = p.type === 'narrow' ? Math.round(p.size * 1.55)
+                : p.type === 'grid'   ? Math.round(p.size * 1.75)
+                :                       Math.round(p.size * 2.05);
+
+  const usable = PH - PT - PB;
+  const lpp    = Math.max(1, Math.floor(usable / spacing)); // lines per page
+
+  const allLines = wrap(p.text, p.font, p.size, maxW);
+  const total    = Math.max(1, Math.ceil(allLines.length / lpp));
+
+  document.getElementById('status').textContent =
+    `${total} page${total > 1 ? 's' : ''} · ${allLines.length} lines`;
+
+  const container = document.getElementById('pages-container');
+  container.innerHTML = '';
+
+  for (let pg = 0; pg < total; pg++) {
+    container.appendChild(
+      makePage(pg, total, allLines.slice(pg * lpp, (pg + 1) * lpp),
+               p, spacing, pl, lpp, hasM)
+    );
+  }
+}
+
+// ── Build one page DOM element ─────────────────────────────────
+function makePage(pgIdx, total, lines, p, spacing, pl, lpp, hasM) {
+  const page = document.createElement('div');
+  page.className = 'page';
+  page.style.background = p.color;
+
+  // SVG rule lines (drawn in logical 794×1123 space, scaled by CSS)
+  page.appendChild(makeSVG(p.type, p.color, spacing, lpp, pl));
+
+  // Text rows
+  const textLayer = document.createElement('div');
+  textLayer.className = 'page-text';
+
+  // Use percentage-based padding so text scales with the page
+  const pctT  = (PT / PH * 100).toFixed(3) + '%';
+  const pctL  = (pl / PW * 100).toFixed(3) + '%';
+  const pctR  = (PR / PW * 100).toFixed(3) + '%';
+  const pctH  = (spacing / PH * 100).toFixed(3) + '%';
+  const pctFs = (p.size / PH * 100).toFixed(3) + 'vh'; // approximate
+
+  textLayer.style.cssText = `
+    position:absolute; inset:0; z-index:4; overflow:hidden;
+    padding-top:${pctT}; padding-left:${pctL}; padding-right:${pctR};
+  `;
+
+  for (let i = 0; i < lpp; i++) {
+    const row = document.createElement('div');
+    row.className = 'text-line';
+    // height as % of page so it scales
+    row.style.cssText = `
+      height:${pctH};
+      font-family:"${p.font}",cursive;
+      font-size:${(p.size / PH * 100).toFixed(3)}cqh;
+      color:${p.ink};
+      align-items:flex-end;
+    `;
+    // fallback font-size via vw (cqh needs container queries)
+    // We'll use a scaling trick: font-size in % of container height via inline style
+    const span = document.createElement('span');
+    span.style.paddingBottom = '2px';
+    span.textContent = lines[i] !== undefined ? lines[i] : '';
+    row.appendChild(span);
+    textLayer.appendChild(row);
+  }
+  page.appendChild(textLayer);
+
+  // Apply correct font-size via ResizeObserver so text scales with the page element
+  applyScaledFontSize(page, p.size, p.font, p.ink, spacing, pl, lpp, lines);
+
+  // Hole punches
+  if (hasM) {
+    [0.15, 0.50, 0.85].forEach(f => {
+      const h = document.createElement('div');
+      h.className = 'hole';
+      h.style.top = (f * 100) + '%';
+      h.style.marginTop = '-10px';
+      page.appendChild(h);
+    });
+  }
+
+  // Page number
+  if (total > 1) {
+    const n = document.createElement('div');
+    n.className = 'page-num';
+    n.textContent = `${pgIdx + 1} / ${total}`;
+    page.appendChild(n);
+  }
+
+  return page;
+}
+
+// Scale font size based on actual rendered page height
+function applyScaledFontSize(page, logicalFontPx, font, ink, spacing, pl, lpp, lines) {
+  function update() {
+    const actualH = page.offsetHeight;
+    if (!actualH) return;
+    const scale = actualH / PH;
+    const scaledFont = logicalFontPx * scale;
+    const scaledSpacing = spacing * scale;
+
+    page.querySelectorAll('.text-line').forEach((row, i) => {
+      row.style.height = scaledSpacing + 'px';
+      row.style.fontSize = scaledFont + 'px';
+    });
+  }
+
+  // Immediately and on resize
+  update();
+  const ro = new ResizeObserver(update);
+  ro.observe(page);
+}
+
+// ── SVG rule lines ─────────────────────────────────────────────
+function makeSVG(type, color, spacing, lpp, pl) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'page-lines');
+  svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+
+  const dark = color === '#1a1a2e';
+  const lc = dark ? 'rgba(255,255,255,0.14)' : 'rgba(100,120,200,0.22)';
+  const gc = dark ? 'rgba(255,255,255,0.09)' : 'rgba(100,120,200,0.14)';
+  const dc = dark ? 'rgba(255,255,255,0.25)' : 'rgba(80,100,180,0.35)';
+
+  function line(x1,y1,x2,y2,stroke,sw) {
+    const el = document.createElementNS(NS,'line');
+    el.setAttribute('x1',x1); el.setAttribute('y1',y1);
+    el.setAttribute('x2',x2); el.setAttribute('y2',y2);
+    el.setAttribute('stroke',stroke); el.setAttribute('stroke-width',sw);
+    svg.appendChild(el);
+  }
+
+  if (type === 'blank') return svg;
+
+  if (type === 'lined' || type === 'narrow') {
+    // Red margin
+    line(PL_MARGIN, 0, PL_MARGIN, PH, 'rgba(220,70,70,0.28)', 1.5);
+    // Rule lines — drawn at the BOTTOM of each text slot
+    for (let i = 1; i <= lpp; i++) {
+      const y = PT + i * spacing;
+      if (y < PH - PB + spacing) line(0, y, PW, y, lc, 1);
+    }
+  } else if (type === 'grid') {
+    for (let i = 1; i <= lpp + 2; i++) {
+      const y = PT + i * spacing;
+      line(0, y, PW, y, gc, 0.8);
+    }
+    for (let x = spacing; x < PW; x += spacing)
+      line(x, 0, x, PH, gc, 0.8);
+  } else if (type === 'dotted') {
+    for (let i = 1; i <= lpp; i++) {
+      const y = PT + i * spacing;
+      for (let x = 60; x < PW - 40; x += spacing) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y);
+        c.setAttribute('r', '2'); c.setAttribute('fill', dc);
+        svg.appendChild(c);
+      }
+    }
+  }
+
+  return svg;
+}
+
+// ── Init ──────────────────────────────────────────────────────
+window.addEventListener('load', render);
+document.querySelectorAll('select, input[type="color"], input[type="range"]')
+  .forEach(el => { el.addEventListener('change', render); el.addEventListener('input', render); });
+
+// ── Copy ──────────────────────────────────────────────────────
+function copyText() {
+  navigator.clipboard.writeText(document.getElementById('inputText').value)
+    .then(() => toast('Text copied!'));
+}
+
+// ── PNG download ───────────────────────────────────────────────
+async function downloadPNG() {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  const pages = [...document.querySelectorAll('.page')];
+  toast('Generating PNG…');
+  for (let i = 0; i < pages.length; i++) {
+    const c = await html2canvas(pages[i], { scale: 2.5, useCORS: true, logging: false });
+    dl(c.toDataURL('image/png'), pages.length > 1 ? `handwriting-page${i+1}.png` : 'handwriting.png');
+  }
+  toast('PNG saved!');
+}
+
+// ── PDF download ───────────────────────────────────────────────
+async function downloadPDF() {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  toast('Generating PDF…');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pages = [...document.querySelectorAll('.page')];
+  for (let i = 0; i < pages.length; i++) {
+    if (i > 0) pdf.addPage();
+    const c = await html2canvas(pages[i], { scale: 2.5, useCORS: true, logging: false });
+    pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+  }
+  pdf.save('handwriting.pdf');
+  toast('PDF saved!');
+}
+
+// ── Utils ──────────────────────────────────────────────────────
+const _loaded = {};
+function loadScript(src) {
+  const key = src.split('/').pop();
+  if (_loaded[key]) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => { _loaded[key] = true; res(); };
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+function dl(dataUrl, name) {
+  const a = document.createElement('a');
+  a.href = dataUrl; a.download = name; a.click();
+}
+
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  t.style.cssText = `
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    background:#c8a84b;color:#1a1205;padding:10px 24px;
+    border-radius:8px;font-family:'Kalam',cursive;font-size:1rem;
+    box-shadow:0 4px 15px rgba(0,0,0,.4);z-index:9999;
+  `;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+</script>
+</body>
+</html>
